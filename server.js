@@ -77,8 +77,9 @@ app.delete('/api/admin/messages/:id', requireAdmin, wrap(async (req, res) => {
 
 app.get('/api/health', (req, res) => res.json({ ok: true }));
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
-app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, 'public', 'admin.html')));
-app.use(express.static(path.join(__dirname, 'public')));
+// Files repo mein bahar hon (public folder ke baghair). Sirf yeh files browser ko milti hain.
+const pages = { '/': 'index.html', '/index.html': 'index.html', '/style.css': 'style.css', '/script.js': 'script.js', '/admin': 'admin.html', '/admin.html': 'admin.html', '/images/faryad.jpg': 'faryad.jpg' };
+for (const [url, file] of Object.entries(pages)) app.get(url, (req, res) => res.sendFile(path.join(__dirname, file)));
 
 app.use((err, req, res, next) => {
   if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'Galat JSON' });
