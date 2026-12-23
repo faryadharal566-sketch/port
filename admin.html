@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Portfolio Messages</title><meta name="robots" content="noindex">
+<style>
+:root{--bg:#080d1c;--card:#121a35;--line:rgba(160,180,255,.16);--cy:#3ee6d0;--am:#ffb454;--mute:#98a3c7}
+*{margin:0;padding:0;box-sizing:border-box}body{font-family:system-ui,sans-serif;background:var(--bg);color:#e8ecfa;min-height:100vh}
+.wrap{max-width:860px;margin:auto;padding:22px}h1{font-size:1.4rem;margin-bottom:6px}h1 span{color:var(--cy)}
+input,button{font:inherit}input{width:100%;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:#fff}
+.btn{padding:9px 15px;border:0;border-radius:10px;background:var(--cy);color:#06101c;font-weight:700;cursor:pointer}.btn.alt{background:#222c52;color:#fff}.btn.red{background:#7a1818;color:#fff}.btn.sm{padding:6px 11px;font-size:.85rem}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.msg{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}.msg.new{border-color:var(--am)}
+.row{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}.row small,.mute{color:var(--mute)}
+.text{white-space:pre-wrap;word-break:break-word;margin:8px 0 12px}.acts{display:flex;gap:8px;flex-wrap:wrap}
+.err{color:#ff7b7b;min-height:20px;margin:8px 0}.hide{display:none}
+</style></head><body><div class="wrap">
+<div id="login"><h1>Portfolio <span>Messages</span></h1><p class="mute" style="margin-bottom:14px">Admin password likhein</p>
+<input id="pw" type="password" placeholder="Password" autocomplete="current-password"><p class="err" id="err"></p><button class="btn" id="go">Login</button></div>
+<div id="app" class="hide"><div class="top"><h1>Portfolio <span>Messages</span> <small class="mute" id="count"></small></h1>
+<div><button class="btn alt sm" id="refresh">Refresh</button> <button class="btn alt sm" id="out">Logout</button></div></div><div id="list"></div></div>
+</div><script>
+const $=(i)=>document.getElementById(i);let token=localStorage.getItem('pf_admin');
+async function api(p,o={}){const r=await fetch('/api'+p,{...o,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token}});
+ let d={};try{d=await r.json()}catch{}if(r.status===401){out();throw new Error(d.error||'Login zaroori hai')}if(!r.ok)throw new Error(d.error||'Error');return d}
+function out(){token=null;localStorage.removeItem('pf_admin');$('app').classList.add('hide');$('login').classList.remove('hide')}
+function wa(c){const d=(c||'').replace(/[^0-9]/g,'');if(d.length<10||/@/.test(c))return null;return 'https://wa.me/'+(d.startsWith('0')?'92'+d.slice(1):d)}
+async function load(){const rows=await api('/admin/messages');const list=$('list');list.innerHTML='';
+ const unread=rows.filter(r=>!r.is_read).length;$('count').textContent='('+unread+' new / '+rows.length+')';
+ if(!rows.length){list.innerHTML='<p class="mute">Abhi tak koi message nahi.</p>';return}
+ rows.forEach(m=>{const box=document.createElement('div');box.className='msg'+(m.is_read?'':' new');
+  const row=document.createElement('div');row.className='row';const n=document.createElement('strong');n.textContent=m.name+(m.is_read?'':'  •  NEW');
+  const t=document.createElement('small');t.textContent=new Date(m.created_at).toLocaleString('en-PK');row.append(n,t);
+  const c=document.createElement('div');c.className='mute';c.textContent=m.contact?('Contact: '+m.contact):'Contact diya nahi gaya';
+  const x=document.createElement('div');x.className='text';x.textContent=m.message;
+  const a=document.createElement('div');a.className='acts';
+  const rd=document.createElement('button');rd.className='btn sm';rd.textContent=m.is_read?'Mark unread':'Mark read';
+  rd.onclick=async()=>{await api('/admin/messages/'+m.id,{method:'PATCH',body:JSON.stringify({is_read:!m.is_read})});load()};a.append(rd);
+  const link=wa(m.contact);if(link){const w=document.createElement('a');w.className='btn alt sm';w.textContent='Reply on WhatsApp';w.href=link;w.target='_blank';w.rel='noopener';a.append(w)}
+  const del=document.createElement('button');del.className='btn red sm';del.textContent='Delete';
+  del.onclick=async()=>{if(confirm('Is message ko delete karna hai?')){await api('/admin/messages/'+m.id,{method:'DELETE'});load()}};a.append(del);
+  box.append(row,c,x,a);list.append(box)})}
+function start(){$('login').classList.add('hide');$('app').classList.remove('hide');load().catch(()=>{})}
+$('go').onclick=async()=>{$('err').textContent='';try{const r=await fetch('/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:$('pw').value})});
+ const d=await r.json();if(!r.ok)throw new Error(d.error||'Login fail');token=d.token;localStorage.setItem('pf_admin',token);$('pw').value='';start()}catch(e){$('err').textContent=e.message}};
+$('pw').addEventListener('keydown',e=>{if(e.key==='Enter')$('go').click()});$('refresh').onclick=()=>load().catch(()=>{});$('out').onclick=out;
+if(token)start();
+</script></body></html>
